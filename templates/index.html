@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="rounded-4 p-5 mb-4 text-white" style="background: linear-gradient(135deg,#0f172a 60%,#1e3a8a);">
+  <div class="row align-items-center">
+    <div class="col-lg-7">
+      <h1 class="fw-bold display-6 mb-2">
+        <i class="bi bi-grid-3x3-gap-fill me-2 text-info"></i>Smart Token &amp; Queue System
+      </h1>
+      <p class="lead text-light opacity-75 mb-4">
+        QR-based attendance marking, priority-aware ticket queuing, and real-time wait-time estimates — all in one lightweight app.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4">
+          <i class="bi bi-person-plus me-1"></i> Register Employee
+        </a>
+        <a href="{{ url_for('new_ticket') }}" class="btn btn-outline-light btn-lg px-4">
+          <i class="bi bi-ticket-perforated me-1"></i> Raise a Ticket
+        </a>
+        <a href="{{ url_for('queue_view') }}" class="btn btn-outline-info btn-lg px-4">
+          <i class="bi bi-list-ol me-1"></i> Live Queue
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5 text-center d-none d-lg-block">
+      <i class="bi bi-qr-code-scan" style="font-size:9rem;opacity:.35;"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100 p-3" style="border-color:#2563eb">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle p-3 bg-primary bg-opacity-10">
+          <i class="bi bi-people-fill fs-3 text-primary"></i>
+        </div>
+        <div>
+          <div class="fs-2 fw-bold">{{ total_employees }}</div>
+          <div class="text-muted small">Total Employees</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100 p-3" style="border-color:#16a34a">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle p-3 bg-success bg-opacity-10">
+          <i class="bi bi-person-check-fill fs-3 text-success"></i>
+        </div>
+        <div>
+          <div class="fs-2 fw-bold">{{ today_attendance }}</div>
+          <div class="text-muted small">Present Today</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100 p-3" style="border-color:#f59e0b">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle p-3 bg-warning bg-opacity-10">
+          <i class="bi bi-hourglass-split fs-3 text-warning"></i>
+        </div>
+        <div>
+          <div class="fs-2 fw-bold">{{ pending_tickets }}</div>
+          <div class="text-muted small">Pending Tickets</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100 p-3" style="border-color:#7c3aed">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle p-3 bg-opacity-10" style="background:#7c3aed20">
+          <i class="bi bi-check-circle-fill fs-3" style="color:#7c3aed"></i>
+        </div>
+        <div>
+          <div class="fs-2 fw-bold">{{ resolved_today }}</div>
+          <div class="text-muted small">Resolved Today</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- How it works -->
+<div class="card p-4 mb-4">
+  <h5 class="section-title mb-4"><i class="bi bi-info-circle me-2 text-primary"></i>How It Works</h5>
+  <div class="row g-4 text-center">
+    <div class="col-md-3">
+      <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-primary bg-opacity-10" style="width:64px;height:64px">
+        <i class="bi bi-person-plus fs-3 text-primary"></i>
+      </div>
+      <h6 class="fw-semibold">1. Register</h6>
+      <p class="text-muted small">Admin registers employees. The system generates a unique QR code for each person.</p>
+    </div>
+    <div class="col-md-3">
+      <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-success bg-opacity-10" style="width:64px;height:64px">
+        <i class="bi bi-qr-code-scan fs-3 text-success"></i>
+      </div>
+      <h6 class="fw-semibold">2. Scan QR</h6>
+      <p class="text-muted small">Employee scans their QR code on arrival. One more scan logs check-out.</p>
+    </div>
+    <div class="col-md-3">
+      <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-warning bg-opacity-10" style="width:64px;height:64px">
+        <i class="bi bi-ticket-perforated fs-3 text-warning"></i>
+      </div>
+      <h6 class="fw-semibold">3. Raise Ticket</h6>
+      <p class="text-muted small">Employee submits a complaint or request. Priority is set automatically by their role.</p>
+    </div>
+    <div class="col-md-3">
+      <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-opacity-10" style="background:#7c3aed20;width:64px;height:64px">
+        <i class="bi bi-list-check fs-3" style="color:#7c3aed"></i>
+      </div>
+      <h6 class="fw-semibold">4. Queue &amp; Resolve</h6>
+      <p class="text-muted small">Tickets enter the live queue. Admin handles them and updates status in real time.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Priority legend -->
+<div class="card p-4">
+  <h5 class="section-title mb-3"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Priority Tiers</h5>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="rounded-3 p-3 priority-1">
+        <div class="fw-bold mb-1"><i class="bi bi-star-fill me-1"></i>Tier 1 — VIP / Manager</div>
+        <div class="small">Highest priority. Tickets are served first.</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="rounded-3 p-3 priority-2">
+        <div class="fw-bold mb-1"><i class="bi bi-chevron-up me-1"></i>Tier 2 — Senior Staff</div>
+        <div class="small">Elevated priority. Served before regulars.</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="rounded-3 p-3 priority-3">
+        <div class="fw-bold mb-1"><i class="bi bi-person me-1"></i>Tier 3 — Regular</div>
+        <div class="small">Standard priority. First-come, first-served.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

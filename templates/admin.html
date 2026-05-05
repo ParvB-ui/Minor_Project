@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold mb-0"><i class="bi bi-shield-lock me-2 text-primary"></i>Admin Dashboard</h3>
+  <span class="badge bg-dark fs-6 py-2 px-3">{{ tickets|length }} Total Tickets</span>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4" id="adminTabs">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-tickets">
+      <i class="bi bi-ticket-perforated me-1"></i>Tickets
+      <span class="badge bg-warning text-dark ms-1">{{ tickets | selectattr('status','eq','pending') | list | length }}</span>
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-attendance">
+      <i class="bi bi-person-check me-1"></i>Today's Attendance
+      <span class="badge bg-success ms-1">{{ today_attendance | length }}</span>
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-employees">
+      <i class="bi bi-people me-1"></i>Employees
+      <span class="badge bg-secondary ms-1">{{ employees | length }}</span>
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- ── TICKETS ───────────────────────────────────────────── -->
+  <div class="tab-pane fade show active" id="tab-tickets">
+    <!-- Filter buttons -->
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <button class="btn btn-sm btn-outline-secondary active filter-btn" data-filter="all">All</button>
+      <button class="btn btn-sm btn-outline-warning filter-btn" data-filter="pending">Pending</button>
+      <button class="btn btn-sm btn-outline-info filter-btn" data-filter="in_progress">In Progress</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-filter="resolved">Resolved</button>
+    </div>
+
+    {% if tickets %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle" id="tickets-table">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Employee</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Queue Pos.</th>
+            <th>Wait</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tickets %}
+          <tr data-status="{{ t.status }}" class="ticket-row">
+            <td class="font-monospace text-muted">#{{ t.id }}</td>
+            <td>
+              <div class="fw-semibold">{{ t.employee.name }}</div>
+              <div class="small text-muted">{{ t.employee.department }} · {{ t.employee.employee_code }}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">{{ t.title }}</div>
+              {% if t.description %}
+              <div class="small text-muted text-truncate" style="max-width:200px">{{ t.description }}</div>
+              {% endif %}
+            </td>
+            <td><span class="badge bg-secondary">{{ t.category }}</span></td>
+            <td><span class="badge bg-{{ t.employee.priority_badge }}">{{ t.employee.priority_label }}</span></td>
+            <td class="text-center">
+              {% if t.queue_position %}
+                <span class="fw-bold">#{{ t.queue_position }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if t.estimated_wait_minutes %}
+                {{ t.estimated_wait_minutes | int }} min
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              <span class="badge bg-{{ t.status_badge }}">{{ t.status_label }}</span>
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                {% if t.status == 'pending' %}
+                <form method="POST" action="{{ url_for('update_ticket', ticket_id=t.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="in_progress" />
+                  <button class="btn btn-sm btn-outline-info" title="Mark In Progress">
+                    <i class="bi bi-gear"></i>
+                  </button>
+                </form>
+                {% endif %}
+                {% if t.status != 'resolved' %}
+                <form method="POST" action="{{ url_for('update_ticket', ticket_id=t.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="resolved" />
+                  <button class="btn btn-sm btn-outline-success" title="Mark Resolved">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                </form>
+                {% endif %}
+                {% if t.status == 'resolved' %}
+                <form method="POST" action="{{ url_for('update_ticket', ticket_id=t.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="pending" />
+                  <button class="btn btn-sm btn-outline-secondary" title="Reopen">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                  </button>
+                </form>
+                {% endif %}
+                <a href="{{ url_for('ticket_status', ticket_id=t.id) }}" class="btn btn-sm btn-outline-secondary" title="View">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-ticket-perforated fs-1 d-block mb-2"></i>No tickets yet.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── ATTENDANCE ─────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="tab-attendance">
+    {% if today_attendance %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Priority</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in today_attendance %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ a.employee.name }}</div>
+              <div class="small text-muted font-monospace">{{ a.employee.employee_code }}</div>
+            </td>
+            <td>{{ a.employee.department }}</td>
+            <td><span class="badge bg-{{ a.employee.priority_badge }}">{{ a.employee.priority_label }}</span></td>
+            <td>{{ a.check_in_time.strftime('%I:%M %p') }}</td>
+            <td>
+              {% if a.check_out_time %}
+                {{ a.check_out_time.strftime('%I:%M %p') }}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if a.check_out_time %}
+                <span class="badge bg-secondary">Left</span>
+              {% else %}
+                <span class="badge bg-success">In Office</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>No attendance records for today.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── EMPLOYEES ──────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="tab-employees">
+    <div class="d-flex justify-content-end mb-3">
+      <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Register New
+      </a>
+    </div>
+    {% if employees %}
+    <div class="row g-3">
+      {% for emp in employees %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="card p-3 h-100">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+                 style="width:48px;height:48px;background:linear-gradient(135deg,#2563eb,#7c3aed);flex-shrink:0">
+              {{ emp.name[0].upper() }}
+            </div>
+            <div class="flex-grow-1 overflow-hidden">
+              <div class="fw-semibold text-truncate">{{ emp.name }}</div>
+              <div class="small text-muted text-truncate">{{ emp.email }}</div>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-3 flex-wrap">
+            <span class="badge bg-{{ emp.priority_badge }}">{{ emp.priority_label }}</span>
+            <span class="badge bg-secondary">{{ emp.department }}</span>
+            <span class="badge bg-light text-dark border font-monospace">{{ emp.employee_code }}</span>
+          </div>
+          <div class="mt-2">
+            <a href="{{ url_for('employee_card', token=emp.qr_token) }}" class="btn btn-outline-primary btn-sm w-100">
+              <i class="bi bi-qr-code me-1"></i>View ID Card
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-people fs-1 d-block mb-2"></i>No employees registered.
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Filter tickets by status
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const filter = this.dataset.filter;
+      document.querySelectorAll('.ticket-row').forEach(row => {
+        row.style.display = (filter === 'all' || row.dataset.status === filter) ? '' : 'none';
+      });
+    });
+  });
+</script>
+{% endblock %}

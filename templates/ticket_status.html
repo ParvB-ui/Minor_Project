@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+
+    <!-- Status banner -->
+    <div class="card mb-4 overflow-hidden">
+      <div class="p-4"
+           style="background:{% if ticket.status=='pending' %}linear-gradient(135deg,#78350f,#d97706)
+                              {% elif ticket.status=='in_progress' %}linear-gradient(135deg,#0c4a6e,#0ea5e9)
+                              {% else %}linear-gradient(135deg,#14532d,#16a34a){% endif %}">
+        <div class="d-flex align-items-center gap-3 text-white">
+          <div class="rounded-circle d-flex align-items-center justify-content-center bg-white bg-opacity-25" style="width:60px;height:60px">
+            {% if ticket.status == 'pending' %}
+              <i class="bi bi-hourglass-split fs-2"></i>
+            {% elif ticket.status == 'in_progress' %}
+              <i class="bi bi-gear-fill fs-2"></i>
+            {% else %}
+              <i class="bi bi-check-circle-fill fs-2"></i>
+            {% endif %}
+          </div>
+          <div>
+            <div class="small opacity-75">Ticket #{{ ticket.id }}</div>
+            <h4 class="fw-bold mb-0">{{ ticket.status_label }}</h4>
+          </div>
+          <span class="ms-auto badge bg-white text-dark fs-6">
+            {% if ticket.status == 'pending' %}
+              Position #{{ ticket.queue_position }}
+            {% elif ticket.status == 'in_progress' %}
+              Being Handled
+            {% else %}
+              Resolved ✓
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- Wait time bar (only for pending) -->
+      {% if ticket.status == 'pending' %}
+      <div class="p-3 bg-warning bg-opacity-10 border-top text-center">
+        <i class="bi bi-clock me-1 text-warning"></i>
+        <strong>Estimated wait: ~{{ ticket.estimated_wait_minutes | int }} minutes</strong>
+        <div class="text-muted small">Based on current queue length and average service time.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Ticket details -->
+    <div class="card p-4 mb-4">
+      <h6 class="section-title mb-3"><i class="bi bi-file-text me-2 text-primary"></i>Ticket Details</h6>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="text-muted small">Employee</div>
+          <div class="fw-semibold">{{ ticket.employee.name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted small">Code</div>
+          <div class="fw-semibold font-monospace">{{ ticket.employee.employee_code }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted small">Department</div>
+          <div>{{ ticket.employee.department }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted small">Priority</div>
+          <div><span class="badge bg-{{ ticket.employee.priority_badge }}">{{ ticket.employee.priority_label }}</span></div>
+        </div>
+        <div class="col-12">
+          <div class="text-muted small">Title</div>
+          <div class="fw-semibold fs-5">{{ ticket.title }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted small">Category</div>
+          <div><span class="badge bg-secondary">{{ ticket.category }}</span></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted small">Submitted</div>
+          <div>{{ ticket.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+        </div>
+        {% if ticket.description %}
+        <div class="col-12">
+          <div class="text-muted small">Description</div>
+          <div class="bg-light rounded p-3 small">{{ ticket.description }}</div>
+        </div>
+        {% endif %}
+        {% if ticket.resolved_at %}
+        <div class="col-12">
+          <div class="text-muted small">Resolved At</div>
+          <div class="text-success">{{ ticket.resolved_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('queue_view') }}" class="btn btn-outline-primary">
+        <i class="bi bi-list-ol me-1"></i>Live Queue
+      </a>
+      <a href="{{ url_for('new_ticket') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-plus me-1"></i>New Ticket
+      </a>
+      <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-house me-1"></i>Home
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if ticket.status == 'pending' %}
+<script>
+  // Auto-refresh every 30 seconds to update queue position
+  setTimeout(() => location.reload(), 30000);
+</script>
+{% endif %}
+{% endblock %}

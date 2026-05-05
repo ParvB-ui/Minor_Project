@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.name }} — ID Card{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- ID Card -->
+  <div class="col-lg-5">
+    <div class="card overflow-hidden" id="id-card">
+      <!-- Card header -->
+      <div class="p-3 text-white" style="background:linear-gradient(135deg,#0f172a,#1e3a8a)">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <i class="bi bi-grid-3x3-gap-fill text-info"></i>
+          <span class="fw-bold small">SmartQueue Office System</span>
+        </div>
+        <div class="small text-light opacity-75">Employee Identity Card</div>
+      </div>
+
+      <!-- Card body -->
+      <div class="card-body text-center py-4">
+        <!-- Avatar -->
+        <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center text-white fw-bold fs-2"
+             style="width:80px;height:80px;background:linear-gradient(135deg,#2563eb,#7c3aed)">
+          {{ employee.name[0].upper() }}
+        </div>
+
+        <h5 class="fw-bold mb-0">{{ employee.name }}</h5>
+        <div class="text-muted small mb-2">{{ employee.email }}</div>
+
+        <div class="d-flex justify-content-center gap-2 mb-3">
+          <span class="badge bg-{{ employee.priority_badge }} rounded-pill">{{ employee.priority_label }}</span>
+          <span class="badge bg-secondary rounded-pill">{{ employee.department }}</span>
+        </div>
+
+        <div class="bg-light rounded-3 p-2 mb-3 d-inline-block">
+          <span class="small text-muted">Employee Code</span>
+          <div class="fw-bold fs-5 font-monospace">{{ employee.employee_code }}</div>
+        </div>
+
+        <!-- QR Code -->
+        <div class="border rounded-3 p-3 mb-3">
+          <p class="text-muted small mb-2"><i class="bi bi-qr-code-scan me-1"></i>Scan to mark attendance</p>
+          <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR Code" class="img-fluid" style="max-width:180px" />
+        </div>
+
+        <!-- Today's attendance -->
+        {% if today_attendance %}
+          <div class="alert alert-success py-2 mb-0 small">
+            <i class="bi bi-check-circle me-1"></i>
+            Checked in at {{ today_attendance.check_in_time.strftime('%I:%M %p') }}
+            {% if today_attendance.check_out_time %}
+              &nbsp;·&nbsp; Checked out at {{ today_attendance.check_out_time.strftime('%I:%M %p') }}
+            {% else %}
+              &nbsp;·&nbsp; <em>Still in office</em>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="alert alert-secondary py-2 mb-0 small">
+            <i class="bi bi-clock me-1"></i>Not yet checked in today.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Print / Download hint -->
+    <div class="text-center mt-3">
+      <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-printer me-1"></i>Print ID Card
+      </button>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-7">
+    <!-- Quick actions -->
+    <div class="card p-4 mb-4">
+      <h6 class="section-title mb-3"><i class="bi bi-lightning me-2 text-warning"></i>Quick Actions</h6>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('new_ticket') }}" class="btn btn-primary">
+          <i class="bi bi-ticket-perforated me-1"></i>Raise a Ticket
+        </a>
+        <a href="{{ url_for('queue_view') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-list-ol me-1"></i>View Queue
+        </a>
+        <a href="{{ url_for('register') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-person-plus me-1"></i>Register Another
+        </a>
+      </div>
+    </div>
+
+    <!-- Open tickets -->
+    <div class="card p-4">
+      <h6 class="section-title mb-3">
+        <i class="bi bi-ticket-perforated me-2 text-primary"></i>Open Tickets
+      </h6>
+      {% if open_tickets %}
+        <div class="list-group list-group-flush">
+          {% for t in open_tickets %}
+          <a href="{{ url_for('ticket_status', ticket_id=t.id) }}"
+             class="list-group-item list-group-item-action rounded-3 mb-2 queue-row-{{ t.priority }}">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold">#{{ t.id }} — {{ t.title }}</div>
+                <div class="small text-muted">{{ t.category }} · {{ t.created_at.strftime('%d %b %Y') }}</div>
+              </div>
+              <span class="badge bg-{{ t.status_badge }} ms-2">{{ t.status_label }}</span>
+            </div>
+            {% if t.queue_position %}
+              <div class="small text-muted mt-1">
+                <i class="bi bi-hourglass me-1"></i>Queue position #{{ t.queue_position }} · ~{{ t.estimated_wait_minutes | int }} min wait
+              </div>
+            {% endif %}
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-muted text-center py-3">
+          <i class="bi bi-check-circle-fill text-success fs-3 d-block mb-2"></i>
+          No open tickets. All clear!
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

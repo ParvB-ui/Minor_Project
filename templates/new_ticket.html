@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Raise a Ticket{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card p-4 p-md-5">
+      <div class="text-center mb-4">
+        <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-warning bg-opacity-10" style="width:70px;height:70px">
+          <i class="bi bi-ticket-perforated-fill fs-2 text-warning"></i>
+        </div>
+        <h4 class="fw-bold">Raise a Support Ticket</h4>
+        <p class="text-muted small">Your priority in the queue is automatically set by your employee level.</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('new_ticket') }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Employee Code <span class="text-danger">*</span></label>
+          <input type="text" name="employee_code" class="form-control form-control-lg"
+                 placeholder="Enter your employee code e.g. EMP001" required />
+          <div class="form-text">Your unique code from your ID card.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Issue Title <span class="text-danger">*</span></label>
+          <input type="text" name="title" class="form-control"
+                 placeholder="Brief description of your issue" required maxlength="200" />
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+          <div class="row g-2" id="category-group">
+            {% for cat, icon in [('IT','hdd-network'),('HR','people'),('Facility','building'),('Other','three-dots')] %}
+            <div class="col-6 col-sm-3">
+              <input type="radio" class="btn-check" name="category" value="{{ cat }}" id="cat_{{ cat }}"
+                     {% if loop.first %}checked{% endif %} />
+              <label class="btn btn-outline-secondary w-100" for="cat_{{ cat }}">
+                <i class="bi bi-{{ icon }} d-block fs-4 mb-1"></i>{{ cat }}
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Detailed Description</label>
+          <textarea name="description" class="form-control" rows="4"
+                    placeholder="Provide more context about your issue..."></textarea>
+        </div>
+
+        <!-- Priority note -->
+        <div class="alert alert-info small mb-4">
+          <i class="bi bi-info-circle me-1"></i>
+          Your queue position will be assigned automatically based on your employee priority tier. VIP / Managers are served first.
+        </div>
+
+        <button type="submit" class="btn btn-warning btn-lg w-100 fw-semibold">
+          <i class="bi bi-send me-2"></i>Submit Ticket &amp; Join Queue
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

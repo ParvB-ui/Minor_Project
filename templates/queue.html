@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Live Queue{% endblock %}
+
+{% block head %}
+<style>
+  .queue-ticket { transition: all .3s; }
+  .queue-ticket:hover { transform: translateX(4px); }
+  .position-bubble {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .pos-1 { background: #fee2e2; color: #991b1b; }
+  .pos-2 { background: #fef3c7; color: #92400e; }
+  .pos-other { background: #dbeafe; color: #1e40af; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0"><i class="bi bi-list-ol me-2 text-primary"></i>Live Queue Board</h3>
+    <div class="text-muted small">Auto-refreshes every 20 seconds</div>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="badge bg-warning fs-6 py-2 px-3">{{ pending | length }} Pending</span>
+    <span class="badge bg-info fs-6 py-2 px-3">{{ in_progress | length }} In Progress</span>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- In Progress -->
+  {% if in_progress %}
+  <div class="col-12">
+    <div class="card p-4" style="border-left:4px solid #0ea5e9">
+      <h6 class="section-title mb-3"><i class="bi bi-gear-fill me-2 text-info"></i>Currently Being Handled</h6>
+      <div class="row g-3">
+        {% for t in in_progress %}
+        <div class="col-md-6">
+          <div class="bg-info bg-opacity-10 rounded-3 p-3 border border-info border-opacity-25">
+            <div class="d-flex gap-3 align-items-center">
+              <div class="position-bubble" style="background:#cffafe;color:#0e7490">
+                <i class="bi bi-gear-fill"></i>
+              </div>
+              <div class="flex-grow-1">
+                <div class="fw-semibold">#{{ t.id }} — {{ t.title }}</div>
+                <div class="small text-muted">{{ t.employee.name }} · {{ t.employee.department }}</div>
+                <span class="badge bg-secondary mt-1">{{ t.category }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Pending Queue -->
+  <div class="col-12">
+    <div class="card p-4">
+      <h6 class="section-title mb-3"><i class="bi bi-hourglass-split me-2 text-warning"></i>Waiting Queue</h6>
+
+      {% if pending %}
+        <div class="d-flex flex-column gap-3">
+          {% for t in pending %}
+          <a href="{{ url_for('ticket_status', ticket_id=t.id) }}"
+             class="queue-ticket text-decoration-none text-dark card p-3 queue-row-{{ t.priority }}">
+            <div class="d-flex align-items-center gap-3">
+              <!-- Position bubble -->
+              <div class="position-bubble {% if t.queue_position == 1 %}pos-1{% elif t.queue_position == 2 %}pos-2{% else %}pos-other{% endif %}">
+                #{{ t.queue_position }}
+              </div>
+
+              <!-- Info -->
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap">
+                  <div>
+                    <span class="fw-semibold">{{ t.title }}</span>
+                    <div class="small text-muted">
+                      {{ t.employee.name }} · {{ t.employee.department }}
+                    </div>
+                  </div>
+                  <div class="text-end flex-shrink-0">
+                    <span class="badge bg-{{ t.employee.priority_badge }}">{{ t.employee.priority_label }}</span>
+                    <div class="small text-muted mt-1"><i class="bi bi-hourglass me-1"></i>~{{ t.estimated_wait_minutes | int }} min</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-2">
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-tag me-1"></i>{{ t.category }}
+              </span>
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-clock me-1"></i>{{ t.created_at.strftime('%I:%M %p') }}
+              </span>
+              <span class="badge bg-light text-dark border">
+                Ticket #{{ t.id }}
+              </span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+
+      {% else %}
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-3"></i>
+          <h5>Queue is empty!</h5>
+          <p>No pending tickets right now. Great job team!</p>
+          <a href="{{ url_for('new_ticket') }}" class="btn btn-primary mt-2">
+            <i class="bi bi-plus me-1"></i>Raise a Ticket
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- Priority legend -->
+<div class="card p-3 mt-4">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-center small text-muted">
+    <span class="fw-semibold">Priority Key:</span>
+    <span><span class="badge" style="background:#fee2e2;color:#991b1b">■</span> Tier 1 — VIP / Manager</span>
+    <span><span class="badge" style="background:#fef3c7;color:#92400e">■</span> Tier 2 — Senior Staff</span>
+    <span><span class="badge" style="background:#dbeafe;color:#1e40af">■</span> Tier 3 — Regular</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Auto-refresh every 20 seconds
+  let countdown = 20;
+  setInterval(() => {
+    countdown--;
+    if (countdown <= 0) location.reload();
+  }, 1000);
+</script>
+{% endblock %}
